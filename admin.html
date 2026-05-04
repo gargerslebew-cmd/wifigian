@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | WiFiGian</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+   .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid #e5e7eb; }
+   .sidebar-link { transition: all 0.2s; }
+   .sidebar-link.active { background: #2563eb; }
+   .page { display: none; }
+   .page.active { display: block; }
+   .btn-primary { background: #2563eb; transition: all 0.2s; }
+   .btn-primary:hover { background: #1d4ed8; }
+   .btn-primary:active { transform: scale(0.98); }
+   .status-diproses { background: #fef3c7; color: #d97706; }
+   .status-selesai { background: #d1fae5; color: #059669; }
+   .status-expired { background: #fee2e2; color: #dc2626; }
+   .qr-preview canvas { margin: 0 auto; border-radius: 8px; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Login -->
+  <div id="loginPage" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass rounded-2xl shadow-lg p-8 w-full max-w-sm">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+          <i class="fa-solid fa-wifi text-2xl text-white"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">Admin Panel</h1>
+        <p class="text-gray-500 mt-1 text-sm">WiFi Open QR System</p>
+      </div>
+      <div class="space-y-4">
+        <div class="relative">
+          <i class="fa-solid fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input id="email" type="email" placeholder="Email Admin" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <div class="relative">
+          <i class="fa-solid fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input id="pass" type="password" placeholder="Password" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <button onclick="login()" class="w-full btn-primary text-white py-2.5 rounded-lg font-semibold text-sm">Login</button>
+        <p id="err" class="text-red-500 text-xs text-center hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Admin -->
+  <div id="adminPage" class="hidden min-h-screen flex">
+    <div id="overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed lg:relative w-64 bg-gray-900 text-white flex flex-col h-screen z-30 -translate-x-full lg:translate-x-0 transition-transform duration-300">
+      <div class="p-5 border-b border-gray-800">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center">
+            <i class="fa-solid fa-wifi text-sm"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold">WiFiGian </h2>
+            <p class="text-xs text-gray-400">Admin Panel</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <a href="#" onclick="showPage('dashboard')" class="sidebar-link active flex items-center gap-3 px-3 py-2.5 rounded-lg text-white text-sm">
+          <i class="fa-solid fa-chart-line w-5"></i><span class="font-medium">Dashboard</span>
+        </a>
+        <a href="#" onclick="showPage('pesanan')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 text-sm relative">
+          <i class="fa-solid fa-bell w-5"></i><span class="font-medium">Pesanan</span>
+          <span id="badgePesanan" class="hidden absolute right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+        </a>
+        <a href="#" onclick="showPage('voucher')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 text-sm">
+          <i class="fa-solid fa-ticket w-5"></i><span class="font-medium">Stok Voucher</span>
+        </a>
+        <a href="#" onclick="showPage('users')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 text-sm">
+          <i class="fa-solid fa-users w-5"></i><span class="font-medium">Data User</span>
+        </a>
+        <a href="#" onclick="showPage('transaksi')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 text-sm">
+          <i class="fa-solid fa-receipt w-5"></i><span class="font-medium">Transaksi</span>
+        </a>
+      </nav>
+
+      <div class="p-3 border-t border-gray-800">
+        <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-600 transition text-sm">
+          <i class="fa-solid fa-right-from-bracket w-5"></i><span class="font-medium">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="lg:hidden bg-white border-b sticky top-0 z-10 p-4 flex items-center gap-4">
+        <button onclick="toggleSidebar()" class="w-9 h-9 flex items-center justify-center rounded-lg bg-gray-100">
+          <i class="fa-solid fa-bars text-gray-700"></i>
+        </button>
+        <h1 id="pageTitle" class="text-base font-bold text-gray-900">Dashboard</h1>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6 overflow-y-auto">
+        <!-- Dashboard -->
+        <div id="dashboard" class="page active">
+          <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">Dashboard</h1>
+            <p class="text-gray-600 text-sm">WiFi Open - Scan QR langsung connect tanpa password</p>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl p-4 border border-gray-200">
+              <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mb-2">
+                <i class="fa-solid fa-ticket text-blue-600"></i>
+              </div>
+              <p class="text-gray-600 text-xs mb-1">Stok Voucher</p>
+              <p id="totalVoucher" class="text-2xl font-bold text-gray-900">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200">
+              <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center mb-2">
+                <i class="fa-solid fa-clock text-orange-600"></i>
+              </div>
+              <p class="text-gray-600 text-xs mb-1">Pesanan Pending</p>
+              <p id="pesananPending" class="text-2xl font-bold text-gray-900">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200">
+              <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mb-2">
+                <i class="fa-solid fa-users text-purple-600"></i>
+              </div>
+              <p class="text-gray-600 text-xs mb-1">Total User</p>
+              <p id="totalUser" class="text-2xl font-bold text-gray-900">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200">
+              <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mb-2">
+                <i class="fa-solid fa-wallet text-green-600"></i>
+              </div>
+              <p class="text-gray-600 text-xs mb-1">Pendapatan</p>
+              <p id="income" class="text-xl font-bold text-gray-900">Rp 0</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-5 border border-gray-200">
+            <h3 class="font-bold text-gray-900 mb-4">Grafik Pendapatan 7 Hari Terakhir</h3>
+            <canvas id="chartPendapatan" height="80"></canvas>
+          </div>
+        </div>
+
+        <!-- Pesanan Masuk -->
+        <div id="pesanan" class="page">
+          <div class="mb-5">
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">Pesanan Masuk</h1>
+            <p class="text-gray-600 text-sm">Generate QR WiFi Open + Kirim WA ke user</p>
+          </div>
+          <div id="listPesanan" class="space-y-3"></div>
+          <div id="emptyPesanan" class="hidden text-center py-12">
+            <i class="fa-solid fa-inbox text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm">Belum ada pesanan masuk</p>
+          </div>
+        </div>
+
+        <!-- Voucher -->
+        <div id="voucher" class="page">
+          <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3 mb-5">
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900 mb-1">Stok Voucher</h1>
+              <p class="text-gray-600 text-sm">WiFi Open - Tanpa Password</p>
+            </div>
+            <button onclick="openModal()" class="btn-primary text-white px-5 py-2.5 rounded-lg font-semibold text-sm">
+              <i class="fa-solid fa-plus mr-2"></i>Buat Voucher
+            </button>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 mb-4 border border-gray-200">
+            <input id="searchVoucher" onkeyup="filterVoucher()" placeholder="Cari kode voucher..." class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          </div>
+
+          <div id="listVoucher" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Users -->
+        <div id="users" class="page">
+          <div class="mb-5">
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">Data User</h1>
+            <p class="text-gray-600 text-sm">Daftar semua pengguna terdaftar</p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-gray-200 mb-4">
+            <input id="searchUser" onkeyup="filterUser()" placeholder="Cari email user..." class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          </div>
+          <div id="listUsers" class="space-y-2"></div>
+          <div id="emptyUsers" class="hidden text-center py-12">
+            <i class="fa-solid fa-users text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm">Belum ada user terdaftar</p>
+          </div>
+        </div>
+
+        <!-- Transaksi -->
+        <div id="transaksi" class="page">
+          <div class="mb-5">
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">Riwayat Transaksi</h1>
+            <p class="text-gray-600 text-sm">Semua transaksi pembelian voucher</p>
+          </div>
+          <div id="listTransaksi" class="space-y-2"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Buat Voucher -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+      <div class="flex justify-between items-center mb-5">
+        <h2 class="text-xl font-bold text-gray-900">Buat Stok Voucher</h2>
+        <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-gray-600"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <input id="v_durasi" type="number" placeholder="Durasi" class="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          <select id="v_tipe" class="px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+            <option value="jam">Jam</option>
+            <option value="hari">Hari</option>
+            <option value="bulan">Bulan</option>
+          </select>
+        </div>
+        <input id="v_harga" type="number" placeholder="Harga (Rp)" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        <input id="v_jumlah" type="number" placeholder="Jumlah Voucher" value="1" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        <p class="text-xs text-gray-500">WiFi Open - Tanpa Password</p>
+        <button onclick="buatVoucher()" class="w-full btn-primary text-white py-2.5 rounded-lg font-semibold text-sm">
+          <i class="fa-solid fa-magic mr-2"></i>Generate Voucher
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Proses Pesanan -->
+  <div id="modalProses" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md max-h- overflow-y-auto">
+      <div class="flex justify-between items-center mb-5">
+        <h2 class="text-xl font-bold text-gray-900">Proses Pesanan</h2>
+        <button onclick="closeProses()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-gray-600"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div class="bg-blue-50 rounded-xl p-4">
+          <p class="text-xs text-gray-600 mb-1">Pesanan dari:</p>
+          <p id="prosesNama" class="font-bold text-gray-900"></p>
+          <p id="prosesPaket" class="text-sm text-gray-600 mt-1"></p>
+          <p id="prosesWA" class="text-sm text-gray-600 mt-1"></p>
+        </div>
+        <div>
+          <label class="text-sm font-semibold text-gray-700 mb-2 block">Pilih Voucher Stok *</label>
+          <select id="prosesVoucher" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+            <option value="">-- Pilih Voucher --</option>
+          </select>
+          <p class="text-xs text-gray-500 mt-1">SSID = Kode Voucher, WiFi Open tanpa password</p>
+        </div>
+        <div id="qrPreview" class="qr-preview hidden bg-gray-50 rounded-xl p-4 text-center"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="submitProses()" class="btn-primary text-white py-2.5 rounded-lg font-semibold text-sm">
+            <i class="fa-solid fa-qrcode mr-1"></i>Generate QR
+          </button>
+          <button id="btnWA" onclick="kirimWA()" class="hidden bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-lg font-semibold text-sm">
+            <i class="fa-brands fa-whatsapp mr-1"></i>Kirim WA
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, set, get, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDWFBRA9Km1NXPca0qIE_xr8ugAiMpgeBo",
+      authDomain: "wifinetgian.firebaseapp.com",
+      projectId: "wifinetgian",
+      storageBucket: "wifinetgian.firebasestorage.app",
+      messagingSenderId: "73434506299",
+      appId: "1:73434506299:web:3a8f2e86d24379d4fe281e",
+      measurementId: "G-W0QY6CCVCR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    let allVouchers = [], allUsers = [], allPesanan = [], allTransaksi = [], currentPesananId = '', currentPesanan = null, chartInstance = null, currentQRData = '';
+
+    setInterval(checkExpiredVouchers, 60000);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const roleSnap = await get(ref(db, `users/${user.uid}/role`));
+        if (roleSnap.val()!== 'admin') {
+          alert('Akses ditolak! Halaman khusus admin.');
+          signOut(auth);
+          return;
+        }
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('adminPage').classList.remove('hidden');
+        loadData();
+        checkExpiredVouchers();
+      } else {
+        document.getElementById('loginPage').classList.remove('hidden');
+        document.getElementById('adminPage').classList.add('hidden');
+      }
+    });
+
+    window.login = async () => {
+      try {
+        await signInWithEmailAndPassword(auth, email.value, pass.value);
+        err.classList.add('hidden');
+      } catch (e) {
+        err.textContent = 'Email atau password salah!';
+        err.classList.remove('hidden');
+      }
+    };
+
+    window.logout = () => signOut(auth);
+    window.toggleSidebar = () => {
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    };
+
+    window.showPage = (page) => {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+      document.getElementById(page).classList.add('active');
+      event.target.closest('.sidebar-link').classList.add('active');
+      pageTitle.textContent = event.target.closest('.sidebar-link').textContent.trim();
+      if (window.innerWidth < 1024) toggleSidebar();
+      if (page === 'dashboard') updateChart();
+    };
+
+    window.openModal = () => modal.classList.remove('hidden');
+    window.closeModal = () => modal.classList.add('hidden');
+    window.closeProses = () => {
+      modalProses.classList.add('hidden');
+      document.getElementById('btnWA').classList.add('hidden');
+      currentQRData = '';
+    };
+
+    const formatDurasi = (v) => v.tipe === 'bulan'? `${v.durasi} Bulan` : v.tipe === 'hari'? `${v.durasi} Hari` : `${v.durasi} Jam`;
+    const hitungExpired = (durasi, tipe, mulai) => {
+      const ms = tipe === 'bulan'? durasi*30*24*60*60*1000 : tipe === 'hari'? durasi*24*60*60*1000 : durasi*60*60*1000;
+      return mulai + ms;
+    };
+
+    async function checkExpiredVouchers() {
+      const now = Date.now();
+      const snap = await get(ref(db, 'vouchers'));
+      const vouchers = Object.entries(snap.val() || {});
+      for (const [id, v] of vouchers) {
+        if (v.status === 'terpakai' && v.expired && v.expired < now &&!v.isExpired) {
+          await update(ref(db, `vouchers/${id}`), { isExpired: true, status: 'expired' });
+          console.log(`Voucher ${v.kode} expired`);
+        }
+      }
+    }
+
+    window.buatVoucher = async () => {
+      const d = v_durasi.value, t = v_tipe.value, h = v_harga.value, j = parseInt(v_jumlah.value);
+      if (!d ||!h ||!j) return alert('Lengkapi semua field!');
+
+      for (let i = 0; i < j; i++) {
+        const kode = 'WIFI' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        await set(push(ref(db, 'vouchers')), {
+          kode, durasi: parseInt(d), tipe: t, harga: parseInt(h), status: 'tersedia', dibuat: Date.now()
+        });
+      }
+      closeModal();
+      v_durasi.value = ''; v_harga.value = ''; v_jumlah.value = '1';
+      alert(`Berhasil buat ${j} voucher! WiFi Open tanpa password.`);
+    };
+
+    window.hapusVoucher = (id) => {
+      if (confirm('Yakin hapus voucher ini?')) remove(ref(db, `vouchers/${id}`));
+    };
+
+    function updateChart() {
+      const ctx = document.getElementById('chartPendapatan');
+      if (!ctx) return;
+      if (chartInstance) chartInstance.destroy();
+
+      const last7Days = [];
+      const today = new Date();
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        last7Days.push(d);
+      }
+
+      const data = last7Days.map(d => {
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const end = start + 86400000;
+        return allTransaksi.filter(t => t.waktu >= start && t.waktu < end).reduce((s,t) => s + t.harga, 0);
+      });
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: last7Days.map(d => d.toLocaleDateString('id-ID', {day: '2-digit', month: 'short'})),
+          datasets: [{
+            label: 'Pendapatan',
+            data: data,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => 'Rp ' + (v/1000) + 'k' } }
+          }
+        }
+      });
+    }
+
+    function loadData() {
+      onValue(ref(db, 'vouchers'), (snap) => {
+        allVouchers = Object.entries(snap.val() || {});
+        totalVoucher.textContent = allVouchers.filter(([i,v]) => v.status === 'tersedia').length;
+        renderVouchers(allVouchers);
+        checkExpiredVouchers();
+      });
+
+            onValue(ref(db, 'users'), (snap) => {
+        allUsers = Object.entries(snap.val() || {});
+        const nonAdmin = allUsers.filter(([uid,u]) => u.role!== 'admin');
+        totalUser.textContent = nonAdmin.length;
+        
+        const listUsersEl = document.getElementById('listUsers');
+        const emptyUsersEl = document.getElementById('emptyUsers');
+        
+        if (nonAdmin.length === 0) {
+          listUsersEl.innerHTML = '';
+          emptyUsersEl.classList.remove('hidden');
+        } else {
+          emptyUsersEl.classList.add('hidden');
+          listUsersEl.innerHTML = nonAdmin.map(([uid,u]) => {
+            const totalVoucherUser = Object.keys(u.vouchers || {}).length;
+            const totalPesanan = allPesanan.filter(([id,p]) => p.uid === uid).length;
+            return `
+              <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg text-sm border border-gray-200">
+                <div class="flex-1">
+                  <p class="font-semibold text-gray-900">${u.email || 'No Email'}</p>
+                  <div class="flex gap-4 mt-1 text-xs text-gray-600">
+                    <span><i class="fa-solid fa-ticket mr-1"></i>${totalVoucherUser} Voucher</span>
+                    <span><i class="fa-solid fa-receipt mr-1"></i>${totalPesanan} Pesanan</span>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-1">Daftar: ${new Date(u.dibuat || Date.now()).toLocaleDateString('id-ID')}</p>
+                </div>
+                <button onclick="hapusUser('${uid}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-semibold">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+      });
+
+      onValue(ref(db, 'pesanan'), (snap) => {
+        allPesanan = Object.entries(snap.val() || {});
+        const pending = allPesanan.filter(([id,p]) => p.status === 'diproses');
+        pesananPending.textContent = pending.length;
+        badgePesanan.textContent = pending.length;
+        badgePesanan.classList.toggle('hidden', pending.length === 0);
+        
+        listPesanan.innerHTML = allPesanan.reverse().map(([id,p]) => `
+          <div class="bg-white rounded-xl p-4 border border-gray-200">
+            <div class="flex justify-between items-start mb-3">
+              <div class="flex-1">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${p.status === 'diproses'? 'status-diproses' : p.status === 'expired'? 'status-expired' : 'status-selesai'}">
+                    ${p.status === 'diproses'? 'Diproses' : p.status === 'expired'? 'Expired' : 'Selesai'}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${p.metode === 'ewallet'? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                    ${p.metode === 'ewallet'? 'E-Wallet' : 'Bank BCA'}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-600 mb-1">ID: ${id.substring(0,12).toUpperCase()}</p>
+                <p class="font-bold text-gray-900">${formatDurasi(p)}</p>
+                <div class="space-y-0.5 text-xs mt-2">
+                  <p class="text-gray-700"><i class="fa-solid fa-user mr-1 text-gray-400"></i>${p.nama}</p>
+                  <p class="text-gray-700"><i class="fa-solid fa-phone mr-1 text-gray-400"></i>${p.wa}</p>
+                  <p class="text-gray-700"><i class="fa-solid fa-location-dot mr-1 text-gray-400"></i>${p.alamat}</p>
+                  <p class="text-gray-500 mt-1"><i class="fa-solid fa-clock mr-1"></i>${new Date(p.waktu).toLocaleString('id-ID')}</p>
+                </div>
+              </div>
+              <p class="font-bold text-lg text-green-600">Rp ${p.harga.toLocaleString('id-ID')}</p>
+            </div>
+            ${p.status === 'diproses'? `
+              <button onclick="openProses('${id}')" class="w-full btn-primary text-white py-2.5 rounded-lg font-semibold text-sm">
+                <i class="fa-solid fa-qrcode mr-1"></i>Proses & Generate QR
+              </button>
+            ` : p.status === 'selesai'? `
+              <div class="bg-green-50 border border-green-200 rounded-lg p-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-xs text-gray-600 mb-0.5">QR WiFi Aktif - Open</p>
+                    <p class="font-mono font-bold text-green-600">${p.kodeVoucher}</p>
+                    <p class="text-xs text-gray-500 mt-0.5">Tanpa Password</p>
+                  </div>
+                  <i class="fa-solid fa-circle-check text-green-600 text-2xl"></i>
+                </div>
+              </div>
+            ` : `
+              <div class="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
+                <i class="fa-solid fa-ban text-red-600 text-xl mb-1"></i>
+                <p class="text-sm font-semibold text-red-700">Voucher Expired</p>
+              </div>
+            `}
+          </div>
+        `).join('');
+        emptyPesanan.classList.toggle('hidden', allPesanan.length > 0);
+      });
+
+      onValue(ref(db, 'transaksi'), (snap) => {
+        allTransaksi = Object.values(snap.val() || {});
+        income.textContent = `Rp ${allTransaksi.reduce((s,t) => s + t.harga, 0).toLocaleString('id-ID')}`;
+        listTransaksi.innerHTML = allTransaksi.reverse().map(t => `
+          <div class="bg-white rounded-lg p-3 border border-gray-200 text-sm">
+            <div class="flex justify-between items-start mb-2">
+              <div class="flex-1">
+                <p class="font-mono font-bold text-gray-900">${t.kode}</p>
+                <p class="font-semibold text-gray-700 mt-0.5">${t.nama || 'Tanpa Nama'}</p>
+                <p class="text-xs text-gray-600"><i class="fa-solid fa-phone mr-1"></i>${t.wa || '-'}</p>
+                <p class="text-xs text-gray-600"><i class="fa-solid fa-location-dot mr-1"></i>${t.alamat || '-'}</p>
+                ${t.ssid? `<p class="text-xs text-gray-600 mt-1"><i class="fa-solid fa-wifi mr-1"></i>${t.ssid} (Open)</p>` : ''}
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.metode === 'ewallet'? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                ${t.metode === 'ewallet'? 'E-Wallet' : 'Bank BCA'}
+              </span>
+            </div>
+            <div class="flex justify-between items-center mt-2 pt-2 border-t border-gray-200">
+              <p class="text-xs text-gray-600">${t.email} • ${new Date(t.waktu).toLocaleDateString('id-ID')}</p>
+              <p class="font-bold text-green-600">Rp ${t.harga.toLocaleString('id-ID')}</p>
+            </div>
+          </div>
+        `).join('');
+        updateChart();
+      });
+    }
+
+    window.openProses = (pesananId) => {
+      currentPesananId = pesananId;
+      currentPesanan = allPesanan.find(([id]) => id === pesananId)[1];
+
+      prosesNama.textContent = currentPesanan.nama;
+      prosesPaket.textContent = `${formatDurasi(currentPesanan)} - Rp ${currentPesanan.harga.toLocaleString('id-ID')}`;
+      prosesWA.textContent = currentPesanan.wa;
+
+      const stokVoucher = allVouchers.filter(([id,v]) =>
+        v.status === 'tersedia' && v.durasi === currentPesanan.durasi && v.tipe === currentPesanan.tipe
+      );
+
+      prosesVoucher.innerHTML = '<option value="">-- Pilih Voucher --</option>' + stokVoucher.map(([id,v]) => `
+        <option value="${id}">${v.kode} - ${formatDurasi(v)}</option>
+      `).join('');
+
+      modalProses.classList.remove('hidden');
+    };
+
+    window.submitProses = async () => {
+      const voucherId = prosesVoucher.value;
+      if (!voucherId) return alert('Pilih voucher stok dulu!');
+
+      const voucher = allVouchers.find(([id]) => id === voucherId)[1];
+      const btnProses = event.target;
+      btnProses.disabled = true;
+      btnProses.textContent = 'Memproses...';
+
+      try {
+        const waktu = Date.now();
+        const expired = hitungExpired(currentPesanan.durasi, currentPesanan.tipe, waktu);
+
+        // QR FORMAT WIFI OPEN - TANPA PASSWORD
+        const qrData = `WIFI:T:nopass;S:${voucher.kode};;`;
+        currentQRData = qrData;
+
+        const qrPreview = document.getElementById('qrPreview');
+        qrPreview.innerHTML = '';
+        qrPreview.classList.remove('hidden');
+
+        new QRCode(qrPreview, {
+          text: qrData,
+          width: 180,
+          height: 180,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+
+        await update(ref(db, `vouchers/${voucherId}`), {
+          status: 'terpakai',
+          waktuBeli: waktu,
+          expired: expired,
+          dipakaiOleh: currentPesanan.email,
+          pesananId: currentPesananId,
+          isExpired: false
+        });
+
+        await update(ref(db, `pesanan/${currentPesananId}`), {
+          status: 'selesai',
+          kodeVoucher: voucher.kode,
+          ssid: voucher.kode,
+          qrWifi: qrData
+        });
+
+        await set(push(ref(db, 'transaksi')), {
+          kode: voucher.kode,
+          ssid: voucher.kode,
+          email: currentPesanan.email,
+          nama: currentPesanan.nama,
+          wa: currentPesanan.wa,
+          alamat: currentPesanan.alamat,
+          metode: currentPesanan.metode,
+          harga: currentPesanan.harga,
+          waktu: waktu,
+          admin: auth.currentUser.email
+        });
+
+        await set(ref(db, `users/${currentPesanan.uid}/vouchers/${voucherId}`), {
+          kode: voucher.kode,
+          durasi: voucher.durasi,
+          tipe: voucher.tipe,
+          ssid: voucher.kode,
+          qrWifi: qrData,
+          waktuBeli: waktu,
+          expired: expired
+        });
+
+        document.getElementById('btnWA').classList.remove('hidden');
+        alert('QR WiFi Open berhasil dibuat! Klik "Kirim WA" untuk kirim ke user.');
+      } catch (error) {
+        alert('Gagal proses: ' + error.message);
+        console.error(error);
+      } finally {
+        btnProses.disabled = false;
+        btnProses.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i>Generate QR';
+      }
+    };
+
+    window.kirimWA = () => {
+      const nomor = currentPesanan.wa.replace(/^0/, '62');
+      const pesan = `Halo ${currentPesanan.nama}! 🎉\n\nPesanan WiFi kamu sudah AKTIF!\n\n📱 Nama WiFi: *${currentPesanan.kodeVoucher}*\n🔓 Jenis: *WiFi Open (Tanpa Password)*\n⏰ Durasi: ${formatDurasi(currentPesanan)}\n\nCara Connect:\n1. Buka menu "QR WiFi" di aplikasi\n2. Scan QR Code yang muncul\n3. Langsung connect otomatis!\n\nAtau connect manual:\n- Cari WiFi: ${currentPesanan.kodeVoucher}\n- Password: (kosong/tidak perlu)\n\nTerima kasih! 🙏`;
+      const url = `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
+      window.open(url, '_blank');
+    };
+
+    function renderVouchers(vouchers) {
+      const list = document.getElementById('listVoucher');
+      const filtered = vouchers.filter(([id,v]) => {
+        const search = document.getElementById('searchVoucher').value.toLowerCase();
+        return v.kode.toLowerCase().includes(search);
+      });
+
+      list.innerHTML = filtered.map(([id, v]) => `
+        <div class="bg-white rounded-xl p-4 border border-gray-200">
+          <div class="flex justify-between items-start mb-3">
+            <div class="flex-1">
+              <p class="font-mono font-bold text-lg text-gray-900">${v.kode}</p>
+              <p class="text-sm text-gray-600 mt-1">${formatDurasi(v)}</p>
+              <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-unlock mr-1"></i>WiFi Open - Tanpa Password</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${v.status === 'tersedia'? 'bg-green-100 text-green-700' : v.status === 'terpakai'? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700'}">
+              ${v.status === 'tersedia'? 'Tersedia' : v.status === 'terpakai'? 'Terpakai' : 'Expired'}
+            </span>
+          </div>
+          <p class="font-bold text-xl text-blue-600 mb-3">Rp ${v.harga.toLocaleString('id-ID')}</p>
+          ${v.status === 'tersedia'? `
+            <button onclick="hapusVoucher('${id}')" class="w-full bg-red-50 hover:bg-red-100 text-red-600 py-2 rounded-lg font-semibold text-sm">
+              <i class="fa-solid fa-trash mr-1"></i>Hapus
+            </button>
+          ` : v.status === 'terpakai'? `
+            <div class="bg-blue-50 rounded-lg p-2 text-xs text-blue-700">
+              <p class="font-semibold">Dipakai: ${v.dipakaiOleh}</p>
+              <p>Expired: ${new Date(v.expired).toLocaleString('id-ID')}</p>
+            </div>
+          ` : `
+            <div class="bg-red-50 rounded-lg p-2 text-xs text-red-700 text-center">
+              <i class="fa-solid fa-ban mr-1"></i>Voucher Expired
+            </div>
+          `}
+        </div>
+      `).join('');
+    }
+
+    window.filterVoucher = () => renderVouchers(allVouchers);
+    window.filterUser = () => {
+      const search = document.getElementById('searchUser').value.toLowerCase();
+      const filtered = allUsers.filter(([uid,u]) => u.role !== 'admin' && (u.email || '').toLowerCase().includes(search));
+      const listUsersEl = document.getElementById('listUsers');
+      const emptyUsersEl = document.getElementById('emptyUsers');
+      
+      if (filtered.length === 0) {
+        listUsersEl.innerHTML = '';
+        emptyUsersEl.classList.remove('hidden');
+      } else {
+        emptyUsersEl.classList.add('hidden');
+        listUsersEl.innerHTML = filtered.map(([uid,u]) => {
+          const totalVoucherUser = Object.keys(u.vouchers || {}).length;
+          const totalPesanan = allPesanan.filter(([id,p]) => p.uid === uid).length;
+          return `
+            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg text-sm border border-gray-200">
+              <div class="flex-1">
+                <p class="font-semibold text-gray-900">${u.email || 'No Email'}</p>
+                <div class="flex gap-4 mt-1 text-xs text-gray-600">
+                  <span><i class="fa-solid fa-ticket mr-1"></i>${totalVoucherUser} Voucher</span>
+                  <span><i class="fa-solid fa-receipt mr-1"></i>${totalPesanan} Pesanan</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Daftar: ${new Date(u.dibuat || Date.now()).toLocaleDateString('id-ID')}</p>
+              </div>
+              <button onclick="hapusUser('${uid}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-semibold">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    };
+    window.hapusUser = async (uid) => {
+      if (!confirm('Yakin hapus user ini? Data voucher & pesanan akan tetap ada.')) return;
+      try {
+        await remove(ref(db, `users/${uid}`));
+        alert('User berhasil dihapus');
+      } catch (e) {
+        alert('Gagal hapus: ' + e.message);
+      }
+    };
+  </script>
+</body>
+</html>

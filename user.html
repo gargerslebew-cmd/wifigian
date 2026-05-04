@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WiFiGian | Beli Voucher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+ .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid #e5e7eb; }
+ .page { display: none; }
+ .page.active { display: block; }
+ .btn-primary { background: #2563eb; transition: all 0.2s; }
+ .btn-primary:hover { background: #1d4ed8; }
+ .btn-primary:active { transform: scale(0.98); }
+ .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+ .nav-item.active { color: #2563eb; font-weight: 600; }
+ .status-diproses { background: #fef3c7; color: #d97706; }
+ .status-selesai { background: #d1fae5; color: #059669; }
+ .qr-container canvas { margin: 0 auto; border-radius: 8px; }
+  </style>
+</head>
+<body class="bg-gray-50 pb-20 lg:pb-0">
+  <!-- Login -->
+  <div id="loginPage" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass rounded-2xl shadow-lg p-8 w-full max-w-sm">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+          <i class="fa-solid fa-wifi text-2xl text-white"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">WiFiGian</h1>
+        <p class="text-gray-500 mt-1 text-sm">Scan QR untuk langsung connect</p>
+      </div>
+      <div id="loginForm" class="space-y-4">
+        <div class="relative">
+          <i class="fa-solid fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input id="email" type="email" placeholder="Email" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <div class="relative">
+          <i class="fa-solid fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input id="pass" type="password" placeholder="Password" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <button id="btnLogin" onclick="login()" class="w-full btn-primary text-white py-2.5 rounded-lg font-semibold text-sm">Login</button>
+        <p class="text-center text-sm text-gray-600">Belum punya akun? <a href="#" onclick="toggleAuth()" class="text-blue-600 font-semibold">Daftar</a></p>
+        <p id="err" class="text-red-500 text-xs text-center hidden"></p>
+      </div>
+      <div id="registerForm" class="space-y-4 hidden">
+        <div class="relative">
+          <i class="fa-solid fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input id="regEmail" type="email" placeholder="Email" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <div class="relative">
+          <i class="fa-solid fa-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input id="regPass" type="password" placeholder="Password min 6 karakter" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <button id="btnDaftar" onclick="daftar()" class="w-full bg-gray-900 text-white py-2.5 rounded-lg font-semibold text-sm">Daftar Sekarang</button>
+        <p class="text-center text-sm text-gray-600">Sudah punya akun? <a href="#" onclick="toggleAuth()" class="text-blue-600 font-semibold">Login</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main User -->
+  <div id="userPage" class="hidden min-h-screen">
+    <header class="hidden lg:block bg-white border-b sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center">
+            <i class="fa-solid fa-wifi text-white text-sm"></i>
+          </div>
+          <h1 class="text-lg font-bold text-gray-900">WiFiGian</h1>
+        </div>
+        <div class="flex items-center gap-6">
+          <nav class="flex gap-6">
+            <a href="#" onclick="showPage('home')" class="nav-link active text-sm text-blue-600">Home</a>
+            <a href="#" onclick="showPage('beli')" class="nav-link text-sm text-gray-600 hover:text-blue-600">Beli</a>
+            <a href="#" onclick="showPage('voucherku')" class="nav-link text-sm text-gray-600 hover:text-blue-600">QR WiFi</a>
+            <a href="#" onclick="showPage('riwayat')" class="nav-link text-sm text-gray-600 hover:text-blue-600">Riwayat</a>
+          </nav>
+          <div class="flex items-center gap-3 pl-6 border-l border-gray-200">
+            <span id="userEmail" class="text-sm text-gray-600"></span>
+            <button onclick="logout()" class="text-sm text-red-600 hover:text-red-700">Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <header class="lg:hidden bg-white border-b sticky top-0 z-20 p-4 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+          <i class="fa-solid fa-wifi text-white text-xs"></i>
+        </div>
+        <h1 class="text-base font-bold text-gray-900">WiFiGian</h1>
+      </div>
+      <button onclick="logout()" class="text-sm text-red-600">Logout</button>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 lg:p-6">
+      <!-- HOME: WELCOME + TENTANG WIFI NYATU -->
+      <div id="home" class="page active">
+        <div class="bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl p-6 text-white mb-6">
+          <p class="text-blue-100 text-sm mb-1">Selamat Datang,</p>
+          <h2 class="text-2xl font-bold mb-3" id="userName">User!</h2>
+          <p class="text-blue-100 text-sm">WiFi Open tanpa password. Scan QR di menu "QR WiFi" untuk langsung connect</p>
+        </div>
+
+        <!-- CARA PAKAI WIFI -->
+        <div class="bg-white rounded-xl p-5 border border-gray-200 mb-6">
+          <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-blue-600"></i>
+            Cara Menggunakan WiFiGian
+          </h3>
+          <div class="space-y-4">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <span class="text-blue-600 font-bold text-sm">1</span>
+              </div>
+              <div>
+                <p class="font-semibold text-gray-900 text-sm mb-0.5">Pilih & Beli Paket</p>
+                <p class="text-xs text-gray-600">Pilih durasi: Per Jam, Harian, atau Bulanan. Isi data + transfer.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <span class="text-blue-600 font-bold text-sm">2</span>
+              </div>
+              <div>
+                <p class="font-semibold text-gray-900 text-sm mb-0.5">Tunggu Admin Proses</p>
+                <p class="text-xs text-gray-600">Admin aktifkan maksimal 5 menit. QR WiFi otomatis muncul.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <span class="text-blue-600 font-bold text-sm">3</span>
+              </div>
+              <div>
+                <p class="font-semibold text-gray-900 text-sm mb-0.5">Scan QR WiFi</p>
+                <p class="text-xs text-gray-600">Buka menu "QR WiFi" → Scan pake kamera → Langsung connect tanpa password.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INFO PENTING -->
+        <div class="bg-blue-50 rounded-xl p-5 border border-blue-200 mb-6">
+          <h3 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-blue-600"></i>
+            Info Penting
+          </h3>
+          <ul class="space-y-2 text-sm text-gray-700">
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-check text-green-600 mt-0.5"></i>
+              <span><b>WiFi Open:</b> Tanpa password, langsung scan QR aja</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-check text-green-600 mt-0.5"></i>
+              <span><b>1 Voucher = 1 Device:</b> Gak bisa dipake bareng</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-check text-green-600 mt-0.5"></i>
+              <span><b>Durasi:</b> Mulai dihitung setelah admin aktifkan</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i class="fa-solid fa-check text-green-600 mt-0.5"></i>
+              <span><b>CS WhatsApp:</b> 0823-1051-3572 (08:00-22:00)</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-bold text-gray-900">Paket Populer</h3>
+          <a href="#" onclick="showPage('beli')" class="text-blue-600 text-sm font-semibold">Lihat Semua</a>
+        </div>
+        <div id="paketList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div id="beli" class="page">
+        <div class="mb-5">
+          <h1 class="text-2xl font-bold text-gray-900 mb-1">Beli Voucher</h1>
+          <p class="text-gray-600 text-sm">Pilih paket sesuai kebutuhanmu</p>
+        </div>
+        <div class="flex gap-2 mb-5 overflow-x-auto pb-2">
+          <button onclick="filterPaket('all')" class="filter-btn px-4 py-2 rounded-lg bg-blue-600 text-white font-medium whitespace-nowrap text-sm">Semua</button>
+          <button onclick="filterPaket('jam')" class="filter-btn px-4 py-2 rounded-lg bg-white text-gray-700 font-medium whitespace-nowrap text-sm border">Per Jam</button>
+          <button onclick="filterPaket('hari')" class="filter-btn px-4 py-2 rounded-lg bg-white text-gray-700 font-medium whitespace-nowrap text-sm border">Harian</button>
+          <button onclick="filterPaket('bulan')" class="filter-btn px-4 py-2 rounded-lg bg-white text-gray-700 font-medium whitespace-nowrap text-sm border">Bulanan</button>
+        </div>
+        <div id="beliList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="emptyBeli" class="hidden text-center py-12">
+          <i class="fa-solid fa-ticket text-4xl text-gray-300 mb-3"></i>
+          <p class="text-gray-500 text-sm">Belum ada voucher tersedia</p>
+        </div>
+      </div>
+
+      <div id="voucherku" class="page">
+        <div class="mb-5">
+          <h1 class="text-2xl font-bold text-gray-900 mb-1">QR WiFi Saya</h1>
+          <p class="text-gray-600 text-sm">Scan QR code untuk langsung connect WiFi Open</p>
+        </div>
+        <div id="voucherkuList" class="space-y-4"></div>
+        <div id="emptyVoucherku" class="hidden text-center py-12">
+          <i class="fa-solid fa-qrcode text-4xl text-gray-300 mb-3"></i>
+          <p class="text-gray-500 mb-3 text-sm">Kamu belum punya QR WiFi aktif</p>
+          <button onclick="showPage('beli')" class="btn-primary text-white px-5 py-2.5 rounded-lg font-semibold text-sm">Beli Sekarang</button>
+        </div>
+      </div>
+
+      <div id="riwayat" class="page">
+        <div class="mb-5">
+          <h1 class="text-2xl font-bold text-gray-900 mb-1">Riwayat Pesanan</h1>
+          <p class="text-gray-600 text-sm">Lacak status pesanan voucher kamu</p>
+        </div>
+        <div id="riwayatList" class="space-y-3"></div>
+        <div id="emptyRiwayat" class="hidden text-center py-12">
+          <i class="fa-solid fa-receipt text-4xl text-gray-300 mb-3"></i>
+          <p class="text-gray-500 text-sm">Belum ada pesanan</p>
+        </div>
+      </div>
+    </main>
+
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around py-2 z-20">
+      <a href="#" onclick="showPage('home')" class="nav-item active flex flex-col items-center gap-1 px-4 py-1">
+        <i class="fa-solid fa-house text-lg"></i>
+        <span class="text-xs">Home</span>
+      </a>
+      <a href="#" onclick="showPage('beli')" class="nav-item flex flex-col items-center gap-1 px-4 py-1 text-gray-500">
+        <i class="fa-solid fa-store text-lg"></i>
+        <span class="text-xs">Beli</span>
+      </a>
+      <a href="#" onclick="showPage('voucherku')" class="nav-item flex flex-col items-center gap-1 px-4 py-1 text-gray-500">
+        <i class="fa-solid fa-qrcode text-lg"></i>
+        <span class="text-xs">QR WiFi</span>
+      </a>
+      <a href="#" onclick="showPage('riwayat')" class="nav-item flex flex-col items-center gap-1 px-4 py-1 text-gray-500">
+        <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+        <span class="text-xs">Riwayat</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Modal Checkout -->
+  <div id="modalCheckout" class="fixed inset-0 bg-black bg-opacity-50 hidden items-end lg:items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-t-2xl lg:rounded-2xl w-full max-w-lg p-6 max-h- overflow-y-auto">
+      <div class="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-5 lg:hidden"></div>
+      <div class="flex justify-between items-center mb-5">
+        <h2 class="text-xl font-bold text-gray-900">Checkout</h2>
+        <button onclick="closeCheckout()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-gray-600"></i>
+        </button>
+      </div>
+
+      <div class="bg-blue-50 rounded-xl p-4 mb-5">
+        <p class="text-xs text-gray-600 mb-1">Paket Dipilih</p>
+        <p id="checkoutPaket" class="text-lg font-bold text-gray-900"></p>
+        <p id="checkoutHarga" class="text-xl font-bold text-blue-600 mt-1"></p>
+      </div>
+
+      <div class="space-y-4 mb-5">
+        <div>
+          <label class="text-sm font-semibold text-gray-700 mb-1.5 block">Nama Lengkap *</label>
+          <input id="namaPembeli" type="text" placeholder="Masukkan nama lengkap" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <div>
+          <label class="text-sm font-semibold text-gray-700 mb-1.5 block">Nomor WhatsApp *</label>
+          <input id="waPembeli" type="tel" placeholder="08xxxxxxxxxx" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+        </div>
+        <div>
+          <label class="text-sm font-semibold text-gray-700 mb-1.5 block">Alamat Rumah *</label>
+          <textarea id="alamatPembeli" rows="3" placeholder="Masukkan alamat lengkap" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none resize-none text-sm"></textarea>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <label class="text-sm font-semibold text-gray-700 mb-2 block">Metode Pembayaran</label>
+        <div class="space-y-2">
+          <label class="radio-card flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer">
+            <input type="radio" name="pembayaran" value="ewallet" class="w-4 h-4 text-blue-600" checked>
+            <div class="flex-1">
+              <p class="font-semibold text-gray-900 text-sm">E-Wallet</p>
+              <p class="text-xs text-gray-600">DANA/OVO/GOPAY - 082310513572</p>
+            </div>
+            <i class="fa-solid fa-wallet text-xl text-blue-600"></i>
+          </label>
+          <label class="radio-card flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer">
+            <input type="radio" name="pembayaran" value="bank" class="w-4 h-4 text-blue-600">
+            <div class="flex-1">
+              <p class="font-semibold text-gray-900 text-sm">Bank BCA</p>
+              <p class="text-xs text-gray-600">4020743081 a.n Tegar Gian Pamungkas</p>
+            </div>
+            <i class="fa-solid fa-building-columns text-xl text-blue-600"></i>
+          </label>
+        </div>
+      </div>
+
+      <button id="btnBayar" onclick="prosesBayar()" class="w-full btn-primary text-white py-3 rounded-lg font-semibold text-sm">
+        Buat Pesanan
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Sukses -->
+  <div id="modalSukses" class="fixed inset-0 bg-black bg-opacity-50 hidden items-end lg:items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-t-2xl lg:rounded-2xl w-full max-w-md p-6">
+      <div class="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-5 lg:hidden"></div>
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 bg-green-500 rounded-xl flex items-center justify-center mx-auto mb-3">
+          <i class="fa-solid fa-check text-2xl text-white"></i>
+        </div>
+        <h2 class="text-xl font-bold text-gray-900 mb-1">Pesanan Dibuat!</h2>
+        <p class="text-gray-600 text-sm">Silakan transfer, admin akan proses & kirim QR WiFi</p>
+      </div>
+      <div class="bg-yellow-50 border-2 border-dashed border-yellow-300 rounded-xl p-5 text-center mb-5">
+        <p class="text-xs text-gray-600 mb-1">ID Pesanan</p>
+        <p id="modalOrderId" class="text-lg font-mono font-bold text-gray-900"></p>
+        <p class="text-xs text-gray-600 mt-2">Status: <span class="font-semibold text-orange-600">Menunggu Pembayaran</span></p>
+      </div>
+      <button onclick="closeSukses()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold text-sm">
+        Lihat Riwayat Pesanan
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, set, get, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDWFBRA9Km1NXPca0qIE_xr8ugAiMpgeBo",
+      authDomain: "wifinetgian.firebaseapp.com",
+      projectId: "wifinetgian",
+      storageBucket: "wifinetgian.firebasestorage.app",
+      messagingSenderId: "73434506299",
+      appId: "1:73434506299:web:3a8f2e86d24379d4fe281e",
+      measurementId: "G-W0QY6CCVCR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    let allPaket = [], currentFilter = 'all', currentUid = '', selectedVoucher = null, selectedVoucherId = '';
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUid = user.uid;
+        const userSnap = await get(ref(db, `users/${user.uid}`));
+        if (!userSnap.exists()) {
+          await set(ref(db, `users/${user.uid}`), {
+            email: user.email,
+            role: 'user',
+            vouchers: {},
+            dibuat: Date.now()
+          });
+        }
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('userPage').classList.remove('hidden');
+        document.getElementById('userEmail').textContent = user.email;
+        document.getElementById('userName').textContent = user.email.split('@')[0];
+        loadData();
+      } else {
+        document.getElementById('loginPage').classList.remove('hidden');
+        document.getElementById('userPage').classList.add('hidden');
+      }
+    });
+
+    window.toggleAuth = () => {
+      document.getElementById('loginForm').classList.toggle('hidden');
+      document.getElementById('registerForm').classList.toggle('hidden');
+      document.getElementById('err').classList.add('hidden');
+    };
+
+    window.login = async () => {
+      const emailEl = document.getElementById('email');
+      const passEl = document.getElementById('pass');
+      const errEl = document.getElementById('err');
+      const btnEl = document.getElementById('btnLogin');
+
+      if (!emailEl.value ||!passEl.value) {
+        errEl.textContent = 'Email dan password harus diisi!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btnEl.disabled = true;
+      btnEl.textContent = 'Loading...';
+
+      try {
+        await signInWithEmailAndPassword(auth, emailEl.value.trim(), passEl.value);
+        errEl.classList.add('hidden');
+      } catch (e) {
+        errEl.textContent = e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found'? 'Email atau password salah!' : 'Gagal login: ' + e.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Login';
+      }
+    };
+
+    window.daftar = async () => {
+      const emailEl = document.getElementById('regEmail');
+      const passEl = document.getElementById('regPass');
+      const errEl = document.getElementById('err');
+      const btnEl = document.getElementById('btnDaftar');
+
+      if (!emailEl.value ||!passEl.value) {
+        errEl.textContent = 'Email dan password harus diisi!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (passEl.value.length < 6) {
+        errEl.textContent = 'Password minimal 6 karakter!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btnEl.disabled = true;
+      btnEl.textContent = 'Mendaftar...';
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, emailEl.value.trim(), passEl.value);
+        await set(ref(db, `users/${cred.user.uid}`), {
+          email: emailEl.value.trim(),
+          role: 'user',
+          vouchers: {},
+          dibuat: Date.now()
+        });
+        alert('Daftar berhasil! Silakan login');
+        toggleAuth();
+        errEl.classList.add('hidden');
+        document.getElementById('email').value = cred.user.email;
+      } catch (e) {
+        errEl.textContent = e.code === 'auth/email-already-in-use'? 'Email sudah terdaftar! Langsung login aja.' : 'Gagal daftar: ' + e.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = 'Daftar Sekarang';
+      }
+    };
+
+    window.logout = () => signOut(auth);
+
+    window.showPage = (page) => {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-link,.nav-item').forEach(l => {
+        l.classList.remove('active', 'text-blue-600');
+        if (l.classList.contains('nav-item')) l.classList.add('text-gray-500');
+      });
+      document.getElementById(page).classList.add('active');
+      document.querySelectorAll(`[onclick="showPage('${page}')"]`).forEach(el => {
+        el.classList.add('active');
+        if (el.classList.contains('nav-item')) el.classList.remove('text-gray-500');
+      });
+    };
+
+    const formatDurasi = (v) => v.tipe === 'bulan'? `${v.durasi} Bulan` : v.tipe === 'hari'? `${v.durasi} Hari` : `${v.durasi} Jam`;
+    const formatSatuan = (v) => v.tipe === 'bulan'? 'Bln' : v.tipe === 'hari'? 'Hari' : 'Jam';
+
+    window.filterPaket = (tipe) => {
+      currentFilter = tipe;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white');
+        btn.classList.add('bg-white', 'text-gray-700', 'border');
+      });
+      event.target.classList.add('bg-blue-600', 'text-white');
+      event.target.classList.remove('bg-white', 'text-gray-700', 'border');
+      renderPaket();
+    };
+
+    function renderPaket() {
+      const filtered = currentFilter === 'all'? allPaket : allPaket.filter(([id, v]) => v.tipe === currentFilter);
+      const paketList = document.getElementById('paketList');
+      const beliList = document.getElementById('beliList');
+      const emptyBeli = document.getElementById('emptyBeli');
+
+      if (filtered.length === 0) {
+        beliList.innerHTML = '';
+        paketList.innerHTML = '';
+        emptyBeli.classList.remove('hidden');
+        return;
+      }
+      emptyBeli.classList.add('hidden');
+
+      const html = filtered.map(([id, v]) => `
+        <div class="bg-white rounded-xl p-5 border border-gray-200">
+          <div class="flex justify-between items-start mb-3">
+            <div>
+              <p class="text-3xl font-bold text-blue-600">${v.durasi}<span class="text-lg ml-1">${formatSatuan(v)}</span></p>
+              <p class="text-gray-600 text-xs mt-0.5">Durasi Internet</p>
+            </div>
+            ${v.tipe === 'bulan'? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-500 text-white">Hemat</span>' : ''}
+          </div>
+          <p class="text-xl font-bold text-gray-900 mb-3">Rp ${v.harga.toLocaleString('id-ID')}</p>
+          <button onclick='openCheckout("${id}")' class="w-full btn-primary text-white py-2.5 rounded-lg font-semibold text-sm">
+            Beli Sekarang
+          </button>
+        </div>
+      `).join('');
+
+      beliList.innerHTML = html;
+      paketList.innerHTML = html;
+    }
+
+    function loadData() {
+      onValue(ref(db, 'vouchers'), (snap) => {
+        allPaket = Object.entries(snap.val() || {}).filter(([id, v]) => v.status === 'tersedia');
+        renderPaket();
+      });
+
+      onValue(ref(db, `users/${currentUid}/vouchers`), (snap) => {
+        const vouchers = Object.entries(snap.val() || {}).filter(([id,v]) => v.qrWifi && v.ssid);
+        const voucherkuList = document.getElementById('voucherkuList');
+        const emptyVoucherku = document.getElementById('emptyVoucherku');
+
+        voucherkuList.innerHTML = vouchers.length? vouchers.map(([id,v]) => `
+          <div class="bg-white rounded-xl p-5 border border-gray-200">
+            <div class="text-center mb-4">
+              <p class="text-xs text-gray-600 mb-3 font-semibold">Scan untuk Connect WiFi Open</p>
+              <div id="qr-${id}" class="qr-container bg-gray-50 rounded-xl p-4 inline-block"></div>
+            </div>
+            <div class="text-center">
+              <div class="bg-blue-50 rounded-lg p-3 mb-2">
+                <p class="text-xs text-gray-600 mb-0.5">Nama WiFi</p>
+                <p class="font-bold text-xl text-gray-900">${v.ssid}</p>
+                <p class="text-xs text-green-600 mt-1"><i class="fa-solid fa-unlock mr-1"></i>Tanpa Password</p>
+              </div>
+              <p class="text-xs text-gray-600 mb-1">Durasi: ${formatDurasi(v)}</p>
+              <p class="text-xs text-gray-500">Aktif sejak ${new Date(v.waktuBeli).toLocaleDateString('id-ID')}</p>
+              <button onclick="downloadQRUser('${id}', '${v.ssid}')" class="mt-3 btn-primary text-white px-5 py-2 rounded-lg font-semibold text-xs">
+                <i class="fa-solid fa-download mr-1"></i>Download QR
+              </button>
+            </div>
+          </div>
+        `).join('') : '';
+        emptyVoucherku.classList.toggle('hidden', vouchers.length > 0);
+
+        setTimeout(() => {
+          vouchers.forEach(([id,v]) => {
+            const el = document.getElementById(`qr-${id}`);            if (v.qrWifi && el && el.children.length === 0) {
+              new QRCode(el, {
+                text: v.qrWifi,
+                width: 200,
+                height: 200,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+              });
+            }
+          });
+        }, 100);
+      });
+
+      onValue(ref(db, 'pesanan'), (snap) => {
+        const data = Object.entries(snap.val() || {}).filter(([id,p]) => p.uid === currentUid).reverse();
+        const riwayatList = document.getElementById('riwayatList');
+        const emptyRiwayat = document.getElementById('emptyRiwayat');
+        
+        riwayatList.innerHTML = data.length? data.map(([id,p]) => `
+          <div class="bg-white rounded-xl p-4 border border-gray-200">
+            <div class="flex justify-between items-start mb-2">
+              <div>
+                <p class="text-xs text-gray-600 mb-0.5">ID: ${id.substring(0,8).toUpperCase()}</p>
+                <p class="font-bold text-gray-900 text-sm">${formatDurasi(p)}</p>
+                <p class="text-xs text-gray-500 mt-0.5">${new Date(p.waktu).toLocaleString('id-ID')}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${p.status === 'diproses'? 'status-diproses' : 'status-selesai'}">
+                ${p.status === 'diproses'? 'Diproses' : 'Selesai'}
+              </span>
+            </div>
+            ${p.status === 'selesai'? `
+              <div class="bg-green-50 border border-dashed border-green-200 rounded-lg p-2.5 text-center mt-2">
+                <i class="fa-solid fa-circle-check text-green-600 text-xl mb-1"></i>
+                <p class="text-xs font-semibold text-green-700">QR WiFi sudah aktif</p>
+                <p class="text-xs text-gray-600 mt-0.5">Cek di tab "QR WiFi"</p>
+              </div>
+            ` : `
+              <p class="text-xs text-orange-600 mt-2"><i class="fa-solid fa-clock mr-1"></i>Menunggu diproses admin</p>
+            `}
+            <p class="font-bold text-blue-600 text-base mt-2">Rp ${p.harga.toLocaleString('id-ID')}</p>
+          </div>
+        `).join('') : '';
+        emptyRiwayat.classList.toggle('hidden', data.length > 0);
+      });
+    }
+
+    window.downloadQRUser = (id, ssid) => {
+      const canvas = document.querySelector(`#qr-${id} canvas`);
+      if (!canvas) return;
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `WiFi-${ssid}.png`;
+      a.click();
+    };
+
+    window.openCheckout = (id) => {
+      selectedVoucherId = id;
+      selectedVoucher = allPaket.find(([i]) => i === id)[1];
+      document.getElementById('checkoutPaket').textContent = `${formatDurasi(selectedVoucher)} Internet`;
+      document.getElementById('checkoutHarga').textContent = `Rp ${selectedVoucher.harga.toLocaleString('id-ID')}`;
+      document.getElementById('namaPembeli').value = '';
+      document.getElementById('waPembeli').value = '';
+      document.getElementById('alamatPembeli').value = '';
+      document.querySelector('input[name="pembayaran"][value="ewallet"]').checked = true;
+      document.getElementById('modalCheckout').classList.remove('hidden');
+    };
+
+    window.closeCheckout = () => document.getElementById('modalCheckout').classList.add('hidden');
+
+    window.prosesBayar = async () => {
+      const nama = document.getElementById('namaPembeli').value.trim();
+      const wa = document.getElementById('waPembeli').value.trim();
+      const alamat = document.getElementById('alamatPembeli').value.trim();
+      const metode = document.querySelector('input[name="pembayaran"]:checked').value;
+      const btnBayar = document.getElementById('btnBayar');
+
+      if (!nama ||!wa ||!alamat) {
+        alert('Nama, WhatsApp dan alamat harus diisi!');
+        return;
+      }
+
+      if (!wa.startsWith('08')) {
+        alert('Nomor WhatsApp harus dimulai dengan 08');
+        return;
+      }
+
+      btnBayar.disabled = true;
+      btnBayar.textContent = 'Memproses...';
+
+      try {
+        const orderRef = push(ref(db, 'pesanan'));
+        const orderId = orderRef.key;
+        const waktu = Date.now();
+        const user = auth.currentUser;
+
+        await set(orderRef, {
+          uid: currentUid,
+          email: user.email,
+          nama: nama,
+          wa: wa,
+          alamat: alamat,
+          voucherId: selectedVoucherId,
+          durasi: selectedVoucher.durasi,
+          tipe: selectedVoucher.tipe,
+          harga: selectedVoucher.harga,
+          metode: metode,
+          status: 'diproses',
+          waktu: waktu,
+          kodeVoucher: null,
+          ssid: null,
+          qrWifi: null
+        });
+
+        document.getElementById('modalOrderId').textContent = orderId.substring(0,8).toUpperCase();
+        closeCheckout();
+        document.getElementById('modalSukses').classList.remove('hidden');
+      } catch (error) {
+        alert('Gagal membuat pesanan: ' + error.message);
+        console.error(error);
+      } finally {
+        btnBayar.disabled = false;
+        btnBayar.textContent = 'Buat Pesanan';
+      }
+    };
+
+    window.closeSukses = () => {
+      document.getElementById('modalSukses').classList.add('hidden');
+      showPage('riwayat');
+    };
+  </script>
+</body>
+</html>
